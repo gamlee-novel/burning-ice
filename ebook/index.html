@@ -536,6 +536,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #meta p{font:13px var(--ui);color:var(--sub);margin:10px 0 0}
 #cta{margin-top:26px;padding:14px 34px;border-radius:30px;background:var(--acc);color:#fff;font:600 15px var(--ui);box-shadow:0 8px 24px -8px var(--acc)}
 #cta:active{transform:scale(.97)}
+#note{margin:28px 22px 0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;text-align:center;font:14px/1.7 var(--ui);color:var(--sub)}
+#note b{color:var(--acc)}
+#note.new{border-color:var(--acc);color:var(--fg);background:var(--glow);animation:up .6s both}
+#note .tag{display:inline-block;padding:1px 7px;margin-right:4px;border-radius:9px;background:var(--acc);color:#fff;font:700 10px var(--ui);letter-spacing:.1em;vertical-align:1px}
 .tochead{display:flex;justify-content:space-between;align-items:baseline;margin:44px 26px 4px;padding-bottom:12px;border-bottom:1px solid var(--line);font:600 13px var(--ui);letter-spacing:.2em;color:var(--sub)}
 #toc{list-style:none;margin:0;padding:0 14px calc(60px + env(safe-area-inset-bottom))}
 #toc button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;padding:17px 12px;border-bottom:1px solid var(--line);border-radius:8px}
@@ -585,6 +589,7 @@ figure{margin:34px -10px 0}figure img{width:100%;display:block;border-radius:10p
  <section id="home">
   <div id="hero"><div class="book"><img id="cover" alt="불타는 얼음 표지 (전효빈 지음)"></div></div>
   <div id="meta"><p class="en">BURNING ICE</p><h1>불타는 얼음</h1><p>전효빈 지음 · SF 장편소설</p><button id="cta"></button></div>
+  <div id="note" hidden></div>
   <div class="tochead"><span>목차</span><span id="cnt"></span></div>
   <ol id="toc"></ol>
  </section>
@@ -608,7 +613,7 @@ figure{margin:34px -10px 0}figure img{width:100%;display:block;border-radius:10p
 const $=id=>document.getElementById(id),H=document.documentElement;
 const eps=[...document.querySelectorAll('script[type="text/novel"]')].map(s=>{
  const t=(s.dataset.title||'').trim(),text=s.textContent.trim(),m=t.match(/^(\d+)-(\d+)\s*(.*)$/);
- return{text,key:m?m[1]+'-'+m[2]:'',label:m?m[1]+'막 '+m[2]+'화':t,sub:m?m[3]:'',date:s.dataset.date||((text.split(/\n/)[0].trim().match(/^장면\s*[\d-]+\.?\s*(.*)$/)||[])[1]||(text.match(/\d{4}\.\d{1,2}\.\d{1,2}(\.?\s*\d{1,2}:\d{2})?/)||[''])[0])}}).filter(e=>e.text);
+ return{text,id:m?m[1]+'-'+m[2]:t,key:m?m[1]+'-'+m[2]:'',label:m?m[1]+'막 '+m[2]+'화':t,sub:m?m[3]:'',date:s.dataset.date||((text.split(/\n/)[0].trim().match(/^장면\s*[\d-]+\.?\s*(.*)$/)||[])[1]||(text.match(/\d{4}\.\d{1,2}\.\d{1,2}(\.?\s*\d{1,2}:\d{2})?/)||[''])[0])}}).filter(e=>e.text);
 const store={get(k){try{return JSON.parse(localStorage.getItem('ice-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('ice-'+k,JSON.stringify(v))}catch(e){}}};
 const pref=Object.assign({fs:18,theme:'',gothic:false},store.get('pref'));
 let cur=-1;$('cover').src=COVER;
@@ -621,10 +626,23 @@ function apply(){
  store.set('pref',pref);
 }
 
+const doneKeys=()=>(store.get('done')||[]).map(x=>typeof x==='number'?(eps[x]||{}).id:x).filter(Boolean);
+const posIdx=p=>p?(p.k?eps.findIndex(e=>e.id===p.k):p.i):-1;
 function toc(){
- const p=store.get('pos'),done=store.get('done')||[];
- $('cta').textContent=p&&eps[p.i]?'이어 읽기 · '+eps[p.i].label:'첫 화 읽기';
- $('cta').onclick=()=>show(p&&eps[p.i]?p.i:0,p&&eps[p.i]?p.y:0);
+ const p=store.get('pos'),pi=posIdx(p),D=new Set(doneKeys()),known=store.get('known')||[];
+ const unread=eps.filter(e=>!D.has(e.id)),wasUp=known.length>0&&known.every(k=>D.has(k));
+ const fresh=eps.filter(e=>!known.includes(e.id)&&!D.has(e.id));
+ let msg='',target=null,isNew=false;
+ if(D.size>0||pi>=0){
+  if(!unread.length){store.set('known',eps.map(e=>e.id));msg='모든 이야기를 다 보셨어요.<br>다음 화를 기다려 주세요.'}
+  else if(wasUp&&fresh.length){isNew=true;target=fresh[0];msg='<span class="tag">NEW</span>새로운 이야기 <b>'+fresh.length+'개</b>가 올라왔어요'}
+  else{target=unread[0];msg='아직 안 본 이야기가 <b>'+unread.length+'개</b> 있어요'}
+ }
+ const nt=$('note');nt.hidden=!msg;nt.className=isNew?'new':'';nt.innerHTML=msg;
+ nt.onclick=target?()=>show(eps.indexOf(target)):null;nt.style.cursor=target?'pointer':'default';
+ const ok=pi>=0&&!!eps[pi];
+ $('cta').textContent=ok?'이어 읽기 · '+eps[pi].label:'첫 화 읽기';
+ $('cta').onclick=()=>show(ok?pi:0,ok?p.y:0);
  $('cnt').textContent='총 '+eps.length+'화';
  const ol=$('toc');ol.textContent='';
  eps.forEach((e,i)=>{
@@ -632,7 +650,7 @@ function toc(){
   b.innerHTML='<span class="n"></span><span class="d"></span><span class="s"></span>';
   b.children[0].textContent=e.label+(e.sub?'  '+e.sub:'');
   b.children[1].textContent=e.date;
-  b.children[2].textContent=p&&p.i===i&&!done.includes(i)?'읽는 중':done.includes(i)?'완독':'';
+  b.children[2].textContent=D.has(e.id)?'완독':isNew&&fresh.includes(e)?'NEW':pi===i?'읽는 중':'';
   b.onclick=()=>show(i);li.append(b);ol.append(li)});
 }
 
@@ -669,7 +687,7 @@ function render(i,y){
  end.children[1].dataset.a=last?'home':'next';
  document.querySelector('[data-a=prev]').disabled=i===0;
  document.querySelector('[data-a=next]').disabled=last;
- store.set('pos',{i,y});scrollTo(0,y);
+ store.set('pos',{i,k:e.id,y});scrollTo(0,y);setTimeout(()=>dispatchEvent(new Event('scroll')),60);
 }
 
 function show(i,y=0){
@@ -692,8 +710,8 @@ addEventListener('scroll',()=>{
  const y=scrollY,max=H.scrollHeight-innerHeight,p=max>0?Math.min(1,y/max):1;
  $('prog').style.width=p*100+'%';$('pct').textContent=Math.round(p*100)+'%';
  if(y>ly+10&&y>120)H.classList.add('hb');else if(y<ly-10)H.classList.remove('hb');
- ly=y;store.set('pos',{i:cur,y});
- if(p>.97){const d=store.get('done')||[];if(!d.includes(cur)){d.push(cur);store.set('done',d)}}
+ ly=y;store.set('pos',{i:cur,k:eps[cur].id,y});
+ if(p>.97){const d=doneKeys(),id=eps[cur].id;if(!d.includes(id)){d.push(id);store.set('done',d)}}
 },{passive:true});
 apply();render(-1,0);
 </script>
