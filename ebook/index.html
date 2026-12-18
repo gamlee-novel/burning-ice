@@ -810,7 +810,7 @@ function openDiff(list,after){
 
 function toc(){
  const p=store.get('pos'),pi=posIdx(p),D=new Set(doneKeys()),known=store.get('known')||[];
- eps.forEach(e=>{if(D.has(e.id)&&store.get('s-'+e.id)==null)store.set('s-'+e.id,snapOf(e))});
+ eps.forEach((e,i)=>{if((D.has(e.id)||i<=pi)&&store.get('s-'+e.id)==null)store.set('s-'+e.id,snapOf(e))});
  const pend=eps.filter(isChanged),ed=$('edit');
  ed.hidden=!pend.length;ed.textContent=pend.length?'✎ 수정된 이야기 '+pend.length+'개 · 눌러서 변경 내용 보기':'';ed.onclick=()=>openDiff(pend);
  const unread=eps.filter(e=>!D.has(e.id)),wasUp=known.length>0&&known.every(k=>D.has(k));
