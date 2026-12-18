@@ -608,7 +608,7 @@ figure{margin:34px -10px 0}figure img{width:100%;display:block;border-radius:10p
 const $=id=>document.getElementById(id),H=document.documentElement;
 const eps=[...document.querySelectorAll('script[type="text/novel"]')].map(s=>{
  const t=(s.dataset.title||'').trim(),text=s.textContent.trim(),m=t.match(/^(\d+)-(\d+)\s*(.*)$/);
- return{text,key:m?m[1]+'-'+m[2]:'',label:m?m[1]+'막 '+m[2]+'화':t,sub:m?m[3]:'',date:s.dataset.date||(text.match(/\d{4}\.\d{1,2}\.\d{1,2}/)||[''])[0]}}).filter(e=>e.text);
+ return{text,key:m?m[1]+'-'+m[2]:'',label:m?m[1]+'막 '+m[2]+'화':t,sub:m?m[3]:'',date:s.dataset.date||((text.split(/\n/)[0].trim().match(/^장면\s*[\d-]+\.?\s*(.*)$/)||[])[1]||(text.match(/\d{4}\.\d{1,2}\.\d{1,2}(\.?\s*\d{1,2}:\d{2})?/)||[''])[0])}}).filter(e=>e.text);
 const store={get(k){try{return JSON.parse(localStorage.getItem('ice-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('ice-'+k,JSON.stringify(v))}catch(e){}}};
 const pref=Object.assign({fs:18,theme:'',gothic:false},store.get('pref'));
 let cur=-1;$('cover').src=COVER;
