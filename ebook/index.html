@@ -574,7 +574,7 @@ html,body{margin:0;background:var(--bg);transition:background .3s}
 body{color:var(--fg);font-family:var(--ui);-webkit-text-size-adjust:100%}
 main{max-width:480px;margin:auto;min-height:100vh}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}
 #stage{transition:opacity .2s,transform .2s}
 #stage.out{opacity:0;transform:translateY(10px)}
 #stage.in{animation:up .55s cubic-bezier(.2,.7,.2,1)}
@@ -598,6 +598,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #toc{list-style:none;margin:0;padding:0 14px calc(60px + env(safe-area-inset-bottom))}
 #toc button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;padding:17px 12px;border-bottom:1px solid var(--line);border-radius:8px}
 #toc button:active{background:var(--line)}
+#toc .act{display:flex;justify-content:space-between;align-items:center;padding:34px 12px 10px;border-bottom:1px solid var(--acc);font:600 12px var(--ui);letter-spacing:.3em;color:var(--acc)}
+#toc .act:first-child{padding-top:18px}
+#toc .act span:last-child{font-weight:400;letter-spacing:.1em;color:var(--sub)}
 #toc .n{font:600 16px var(--ff)}
 #toc .d{grid-row:2;font:12px var(--ui);color:var(--sub);letter-spacing:.04em}
 #toc .s{grid-row:1/3;grid-column:2;align-self:center;font:11px var(--ui);color:var(--acc)}
@@ -620,11 +623,11 @@ figure{margin:34px -10px 0}figure img{width:100%;display:block;border-radius:10p
 .end button{padding:13px 30px;border:1px solid var(--acc);color:var(--acc);border-radius:30px;font:600 14px var(--ui)}
 
 .bar{position:fixed;left:0;right:0;max-width:480px;margin:auto;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 8px;background:var(--bg);font:14px var(--ui);transition:transform .35s cubic-bezier(.3,.7,.2,1)}
-.bar button{padding:10px 14px;border-radius:8px}
+.bar button{padding:14px 18px;border-radius:10px}
 .bar button:active{background:var(--line)}
 .bar button:disabled{opacity:.25}
 #top{top:0;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line)}
-#bottom{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#bottom{bottom:0;padding-bottom:calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .hb #top{transform:translateY(-110%)}.hb #bottom{transform:translateY(110%)}
 #lbl{font:600 14px var(--ff);color:var(--sub)}#pct{color:var(--sub);font-size:13px}
 #prog{position:fixed;top:0;left:0;height:2px;background:var(--acc);z-index:9;width:0}
@@ -654,7 +657,7 @@ figure{margin:34px -10px 0}figure img{width:100%;display:block;border-radius:10p
 </div></main>
 <div id="prog"></div>
 <nav class="bar" id="top" hidden><button data-a="home">‹ 목차</button><span id="lbl"></span><button data-a="menu">가 Aa</button></nav>
-<nav class="bar" id="bottom" hidden><button data-a="prev">‹ 이전 화</button><span id="pct">0%</span><button data-a="next">다음 화 ›</button></nav>
+<nav class="bar" id="bottom" hidden><button id="bprev" data-a="prev">‹ 이전 화</button><span id="pct">0%</span><button id="bnext" data-a="next">다음 화 ›</button></nav>
 <div id="veil" data-a="close"></div>
 <div id="set">
  <div class="row"><span>글자 크기</span><div><button data-a="small">작게</button><b id="fsv"></b><button data-a="big">크게</button></div></div>
@@ -699,7 +702,10 @@ function toc(){
  $('cta').onclick=()=>show(ok?pi:0,ok?p.y:0);
  $('cnt').textContent='총 '+eps.length+'화';
  const ol=$('toc');ol.textContent='';
+ let lastAk='';
  eps.forEach((e,i)=>{
+  const ak=e.key?e.key.split('-')[0]:'';
+  if(ak&&ak!==lastAk){lastAk=ak;const hd=document.createElement('li');hd.className='act';hd.innerHTML='<span></span><span></span>';hd.children[0].textContent=ak+'막';hd.children[1].textContent=eps.filter(x=>x.key.split('-')[0]===ak).length+'화';ol.append(hd)}
   const li=document.createElement('li'),b=document.createElement('button');
   b.innerHTML='<span class="n"></span><span class="d"></span><span class="s"></span>';
   b.children[0].textContent=e.label+(e.sub?'  '+e.sub:'');
@@ -739,8 +745,8 @@ function render(i,y){
  end.children[0].textContent=last?'— 다음 화는 곧 이어집니다 —':'— '+e.label+' 끝 —';
  end.children[1].textContent=last?'목차로':'다음 화 ›';
  end.children[1].dataset.a=last?'home':'next';
- document.querySelector('[data-a=prev]').disabled=i===0;
- document.querySelector('[data-a=next]').disabled=last;
+ $('bprev').disabled=i===0;
+ $('bnext').disabled=last;$('bnext').textContent=last?'마지막 화':'다음 화 ›';
  store.set('pos',{i,k:e.id,y});scrollTo(0,y);setTimeout(()=>dispatchEvent(new Event('scroll')),60);
 }
 
