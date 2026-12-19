@@ -914,7 +914,7 @@ function openDiff(list,after){
  const db=$('db');db.textContent='';
  list.forEach(e=>{
   const c=changes(e),d=document.createElement('details');
-  d.open=!c.big&&(list.length===1||c.cnt<=5);d.innerHTML='<summary></summary>'+c.html;
+  d.open=false;d.innerHTML='<summary></summary>'+c.html;
   d.firstChild.textContent=e.label+(e.sub?' '+e.sub:'')+' · '+(c.big?'크게 수정되었어요':c.cnt+'곳 수정');db.append(d)});
  $('dt').textContent=list.length>1?'수정된 이야기':'이 화가 수정되었어요';
  $('dok').textContent=after?'확인하고 읽기':'확인했어요';
